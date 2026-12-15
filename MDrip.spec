@@ -24,7 +24,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=['unittest', 'pydoc', 'test', 'tkinter.test'],
+    excludes=['unittest', 'pydoc', 'test', 'tkinter.test', 'pytest', 'IPython'],
     noarchive=False,
     optimize=0,
 )
@@ -40,7 +40,7 @@ exe = EXE(
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
+    upx=False,
     upx_exclude=[],
     runtime_tmpdir=None,
     console=False,

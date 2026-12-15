@@ -1,4 +1,4 @@
-# MDrip 💧 `v1.0.2`
+# MDrip 💧 `v1.0.3`
 
 <p align="center">
   <img src="assets/social_preview.png" alt="MDrip Social Preview" width="100%" />

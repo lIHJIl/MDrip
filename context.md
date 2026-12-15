@@ -3,7 +3,7 @@
 > **Purpose:** Windows desktop utility that converts documents (Word, PDF, Excel, PowerPoint, CSV/TSV, source code, plain text) into clean Markdown offline to reduce LLM token overhead.
 
 ## Tech Stack & Dependencies
-- **Version:** `1.0.2`
+- **Version:** `1.0.3`
 - **Language / Runtime:** Python 3.14.11 (supports Python 3.10+, Windows 10/11 target)
 - **GUI:** `customtkinter` (`CTk` + Material UI cards + Light/Dark/System themes) + `tkinterdnd2` (`TkinterDnD.DnDWrapper` drag-and-drop) + Windows DWM (`ctypes.windll.dwmapi`) & Registry (`winreg`) for dynamic Windows accent color and titlebar theme sync
 - **Conversion Engine:** `markitdown[all]` (Microsoft MarkItDown with PDF/Office converters) + `magika` + `onnxruntime`, bypassed by a custom fast-path for text, code, and CSV/TSV
@@ -74,7 +74,7 @@ Conversion runs on a background daemon thread (`_convert_task`) and dispatches U
    - **Pre-warming & Singleton:** `AppWindow.__init__` spawns `_prewarm_engine` in a daemon thread to import and instantiate `MarkItDown()` in the background so window startup stays fast.
 
 ### 3. Resizable Material UI & Scrollable Batch Queue (`app.py`)
-- **Responsive Layout (`700×460`, `minsize 600×400`):** Top bar (title + `v1.0.2` pill + `✨` motion toggle + `🌗 Auto` / `☀ Light` / `🌙 Dark` theme toggle), Material drop-zone card with `ParticleEngine` (`tk.Canvas` ambient drift + drop/celebration bursts), expandable `CTkScrollableFrame` batch queue (per-file extension badge, size, live status, individual `✕` remove button), action row (`Convert to Markdown`, `Copy MD` on single-file success, smoothly eased `CTkProgressBar`), and bottom status bar (`Status` link, `⚠ N failed`, `⚡ -XX% tokens`, `📁 Output Folder`).
+- **Responsive Layout (`700×460`, `minsize 600×400`):** Top bar (title + `v1.0.3` pill + `✨` motion toggle + `🌗 Auto` / `☀ Light` / `🌙 Dark` theme toggle), Material drop-zone card with `ParticleEngine` (`tk.Canvas` ambient drift + drop/celebration bursts), expandable `CTkScrollableFrame` batch queue (per-file extension badge, size, live status, individual `✕` remove button), action row (`Convert to Markdown`, `Copy MD` on single-file success, smoothly eased `CTkProgressBar`), and bottom status bar (`Status` link, `⚠ N failed`, `⚡ -XX% tokens`, `📁 Output Folder`).
 - **Adaptive FPS (`_anim_tick`):** ~40 FPS (`25 ms`) during bursts, progress easing, and drag-over border pulse; ~25 FPS (`40 ms`) for idle ambient drift; paused completely when unfocused, minimized, or `motion_enabled` is `False` (persisted in `config.json`).
 - **Concurrency & Encoding Safety:** `_on_drop` and `_on_drag_enter` ignore drops while `is_converting` is `True`; `_async_fetch_sizes` uses `_selection_id` to prevent stale size updates; `_read_text_with_fallback` and `csv_to_markdown_table` try strict UTF-8 variants before `latin-1` fallback; batch progress updates are throttled (`75 ms`).
 

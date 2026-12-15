@@ -32,7 +32,7 @@ except Exception:
     pass
 
 APP_NAME = "MDrip"
-APP_VERSION = "1.0.2"
+APP_VERSION = "1.0.3"
 
 # ── Material Surface Tokens (Light, Dark) ────────────────────────────────────
 MAT = {
@@ -65,6 +65,7 @@ FAST_CODE_EXTS = {
 
 SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".idea", ".vscode"}
 CONVERTED_MD_RE = re.compile(r"_converted\d*\.md$", re.IGNORECASE)
+MAX_VISIBLE_QUEUE_ROWS = 100
 
 
 def asset_path(name: str) -> str:
@@ -496,7 +497,8 @@ class ParticleEngine:
             p["vx"] *= 0.96
             p["vy"] = p["vy"] * 0.96 + 0.16
             p["life"] -= p["decay"]
-            if p["life"] > 0.05:
+            in_bounds = (-20 <= p["x"] <= w + 20) and (-20 <= p["y"] <= h + 20)
+            if p["life"] > 0.05 and in_bounds:
                 fill = _lerp_color(p["color"], self.bg_hex, p["life"])
                 p["id"] = self._draw_shape(p["id"], p["shape"], p["x"], p["y"], p["size"] * p["life"], fill)
                 alive.append(p)
@@ -515,6 +517,7 @@ class ToolTip:
         self.tip_window = None
         self.widget.bind("<Enter>", self.show_tip, add="+")
         self.widget.bind("<Leave>", self.hide_tip, add="+")
+        self.widget.bind("<Destroy>", self.hide_tip, add="+")
 
     def show_tip(self, event=None):
         text = self.text_provider()
@@ -540,17 +543,17 @@ class ToolTip:
 
 class AppWindow(ctk.CTk, TkinterDnD.DnDWrapper):
     def __init__(self):
-        super().__init__()
-        self.TkdndVersion = TkinterDnD._require(self)
-
         self._config = load_config()
-        saved_out = self._config.get("output_dir")
-        self.output_dir = saved_out if (saved_out and os.path.isdir(saved_out)) else None
-
         self.theme_mode = self._config.get("theme_mode", "System")
         if self.theme_mode not in ("System", "Light", "Dark"):
             self.theme_mode = "System"
         ctk.set_appearance_mode(self.theme_mode)
+
+        super().__init__()
+        self.TkdndVersion = TkinterDnD._require(self)
+
+        saved_out = self._config.get("output_dir")
+        self.output_dir = saved_out if (saved_out and os.path.isdir(saved_out)) else None
 
         self.motion_enabled = bool(self._config.get("motion_enabled", True))
         self._is_focused = True
@@ -597,7 +600,7 @@ class AppWindow(ctk.CTk, TkinterDnD.DnDWrapper):
         self._sync_particle_bg()
         self._schedule_anim(25)
 
-        threading.Thread(target=self._prewarm_engine, daemon=True).start()
+        self.after(350, lambda: threading.Thread(target=self._prewarm_engine, daemon=True).start())
 
     def _sync_titlebar(self):
         is_dark = ctk.get_appearance_mode().lower() == "dark"
@@ -834,8 +837,11 @@ class AppWindow(ctk.CTk, TkinterDnD.DnDWrapper):
 
     def _on_focus_change(self, focused: bool):
         self._is_focused = focused
-        if focused and self.motion_enabled:
-            self._schedule_anim(25)
+        if focused:
+            if self.theme_mode == "System":
+                self._sync_titlebar()
+            if self.motion_enabled:
+                self._schedule_anim(25)
 
     def _on_map_change(self, mapped: bool):
         self._is_mapped = mapped
@@ -929,7 +935,8 @@ class AppWindow(ctk.CTk, TkinterDnD.DnDWrapper):
             child.destroy()
         self._queue_rows.clear()
 
-        for idx, (path, _) in enumerate(self.selected_files):
+        visible_files = self.selected_files[:MAX_VISIBLE_QUEUE_ROWS]
+        for idx, (path, _) in enumerate(visible_files):
             row_frame = ctk.CTkFrame(
                 self.queue_scroll, fg_color=MAT["bg_elevated"], corner_radius=10, height=40
             )
@@ -981,6 +988,15 @@ class AppWindow(ctk.CTk, TkinterDnD.DnDWrapper):
                 "status_lbl": status_lbl,
                 "rm_btn": rm_btn,
             })
+
+        overflow = len(self.selected_files) - len(visible_files)
+        if overflow > 0:
+            more_lbl = ctk.CTkLabel(
+                self.queue_scroll, text=f"... and {overflow} more files queued",
+                font=ctk.CTkFont("Segoe UI", 11, slant="italic"),
+                text_color=MAT["text_secondary"]
+            )
+            more_lbl.grid(row=len(visible_files), column=0, columnspan=4, pady=6)
 
     # ── Status & Pills ──
     def _set_status(self, text: str, mode: str = "ready", link_path: str | None = None):
@@ -1109,7 +1125,7 @@ class AppWindow(ctk.CTk, TkinterDnD.DnDWrapper):
             return
         self.clipboard_clear()
         self.clipboard_append(self.last_markdown_text)
-        self.update()
+        self.update_idletasks()
         self.copy_btn.configure(text="Copied!", text_color=MAT["success"])
         if self._copy_reset_after_id:
             self.after_cancel(self._copy_reset_after_id)
