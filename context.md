@@ -3,12 +3,12 @@
 > **Purpose:** Windows desktop utility that converts documents (Word, PDF, Excel, PowerPoint, CSV/TSV, source code, plain text) into clean Markdown offline to reduce LLM token overhead.
 
 ## Tech Stack & Dependencies
-- **Version:** `1.0.1`
+- **Version:** `1.0.2`
 - **Language / Runtime:** Python 3.14.11 (supports Python 3.10+, Windows 10/11 target)
-- **GUI:** `tkinter` + `tkinterdnd2` (native drag-and-drop) + `Pillow` (pre-rendered UI sprites) + Windows DWM (`ctypes.windll.dwmapi`) for custom titlebar colors
+- **GUI:** `customtkinter` (`CTk` + Material UI cards + Light/Dark/System themes) + `tkinterdnd2` (`TkinterDnD.DnDWrapper` drag-and-drop) + Windows DWM (`ctypes.windll.dwmapi`) & Registry (`winreg`) for dynamic Windows accent color and titlebar theme sync
 - **Conversion Engine:** `markitdown[all]` (Microsoft MarkItDown with PDF/Office converters) + `magika` + `onnxruntime`, bypassed by a custom fast-path for text, code, and CSV/TSV
-- **Packaging:** PyInstaller 6.22.3 (`MDrip.spec`) → single-file windowed executable (`dist/MDrip.exe`, `console=False`, UPX enabled, ~116.9 MB)
-- **Dependencies (`requirements.txt`):** `markitdown[all]`, `magika`, `onnxruntime`, `Pillow`, `tkinterdnd2` (currently unpinned)
+- **Packaging:** PyInstaller 6.22.3 (`MDrip.spec`) → single-file windowed executable (`dist/MDrip.exe`, `console=False`, UPX enabled)
+- **Dependencies (`requirements.txt`):** `markitdown[all]`, `magika`, `onnxruntime`, `Pillow`, `tkinterdnd2`, `customtkinter` (currently unpinned)
 
 ---
 
@@ -40,6 +40,7 @@ MDrip/
 ├── test_files/                # Sample files for manual & automated testing (data.xlsx, notes.pdf, report.docx, sample.csv, sample.txt, slides.pptx)
 ├── tests/
 │   └── test_mdrip.py          # Unit & MarkItDown integration tests (`python -m unittest discover -s tests -v`)
+├── rebuild.bat                # One-click test + clean PyInstaller rebuild script
 ├── build/                     # PyInstaller intermediate build artifacts (includes MDrip/ and older MarkItDownApp/, Mdify/, MDfy/ dirs)
 ├── dist/
 │   └── MDrip.exe              # Compiled standalone Windows executable (~116.9 MB)
@@ -50,11 +51,12 @@ MDrip/
 
 ## Architecture (`app.py`)
 
-The entire application lives in `app.py` with one main window class: `AppWindow(TkinterDnD.Tk)`.
+The entire application lives in `app.py` with one main window class: `AppWindow(ctk.CTk, TkinterDnD.DnDWrapper)`.
 
-### 1. Configuration & Helpers (`app.py`)
-- **`CONFIG` (`DZ`, `BTN`, `CPY`, `CLR`, `FNT`, `TIM`):** Fixed 650×360 window (`resizable(False, False)`), 28px bottom status bar, drop-zone coordinates `(95, 36, 555, 204)`, main button `(225, 224, 200×42)`, Copy MD pill `(438, 227, 94×36)`, mint-aqua color palette, Segoe UI fonts, and adaptive FPS timings.
-- **`load_config()` / `save_config()`:** Persists user preferences (such as `output_dir`) in `%APPDATA%\MDrip\config.json`.
+### 1. Configuration, Theme & Helpers (`app.py`)
+- **`MAT` & Windows Accent (`get_windows_accent_color`):** Material UI Light/Dark surface tokens paired with the user's Windows accent color read from `HKCU\Software\Microsoft\Windows\DWM` (with `#0D9488` fallback).
+- **`load_config()` / `save_config()`:** Persists `output_dir` and `theme_mode` (`"System" | "Light" | "Dark"`) in `%APPDATA%\MDrip\config.json`.
+- **`set_titlebar_dark(root, is_dark)`:** Syncs Windows 10/11 titlebar immersive dark mode with the active theme.
 - **`collect_input_files(paths)`:** Expands dropped/selected files and folders recursively, skipping hidden dirs, `venv`/`.git`/`__pycache__`/`node_modules`, and generated `*_converted*.md` files, returning deduplicated `(file_path, base_input_dir)` pairs.
 - **`estimate_token_savings(source_path, md_text)`:** Zero-dependency offline token estimator (`chars / 4` for Markdown vs. format-aware raw baseline).
 - **`asset_path(name)`:** Resolves `assets/<name>` cleanly in both source mode and PyInstaller `_MEIPASS` bundles.
@@ -71,15 +73,10 @@ Conversion runs on a background daemon thread (`_convert_task`) and dispatches U
    - All other formats (`.docx`, `.doc`, `.pdf`, `.xlsx`, `.xls`, `.pptx`, `.ppt`, etc.) route to the `MarkItDown` singleton.
    - **Pre-warming & Singleton:** `AppWindow.__init__` spawns `_prewarm_engine` in a daemon thread to import and instantiate `MarkItDown()` in the background so window startup stays fast.
 
-### 3. Canvas UI & Adaptive Animation Loop (`app.py`)
-- **Canvas-based UI:** Drop-zone graphics, marching-ants rounded border (`border_id`), idle sprites, selected-file card (`file_card.png` + extension/BATCH badge + middle-truncated name or file count + async total size + `✕` clear button), pill button states (`disabled`, `enabled`, `hover`, `pressed`, `converting`, `done`), and the `Copy MD` pill (`copy_btn_bg`/`copy_btn_text`, shown only after single-file success).
-- **Status Bar:** `tk.Frame` at the bottom with status icon/dot, clickable status link on success (`explorer /select,"<path>"` for files or `os.startfile` for folders), an offline Token Savings badge (`⚡ -XX% tokens`), a clickable `⚠ N failed` error summary pill (`_show_batch_errors`) on partial batch failures, and a clickable Output Folder pill (`📁 Source` or custom folder name; right-click to reset).
-- **Concurrency & Encoding Safety:** `_on_drop` and `_on_drag_enter` ignore drops while `is_converting` is `True`; `_async_fetch_file_size` uses `_selection_id` to prevent stale size updates; `_read_text_with_fallback` and `csv_to_markdown_table` try strict UTF-8 variants before `latin-1` fallback; batch progress updates are throttled (`75 ms`).
-- **Adaptive FPS (`_on_tick`):**
-  - Active/converting/shaking: `35 ms` (~28 FPS)
-  - Focused & idle: `70 ms` (~14 FPS)
-  - Unfocused: `250 ms` (~4 FPS)
-  - Minimized (`<Unmap>` / `<Map>`): animation loop pauses completely (`_anim_running = False`).
+### 3. Resizable Material UI & Scrollable Batch Queue (`app.py`)
+- **Responsive Layout (`700×460`, `minsize 600×400`):** Top bar (title + `v1.0.2` pill + `✨` motion toggle + `🌗 Auto` / `☀ Light` / `🌙 Dark` theme toggle), Material drop-zone card with `ParticleEngine` (`tk.Canvas` ambient drift + drop/celebration bursts), expandable `CTkScrollableFrame` batch queue (per-file extension badge, size, live status, individual `✕` remove button), action row (`Convert to Markdown`, `Copy MD` on single-file success, smoothly eased `CTkProgressBar`), and bottom status bar (`Status` link, `⚠ N failed`, `⚡ -XX% tokens`, `📁 Output Folder`).
+- **Adaptive FPS (`_anim_tick`):** ~40 FPS (`25 ms`) during bursts, progress easing, and drag-over border pulse; ~25 FPS (`40 ms`) for idle ambient drift; paused completely when unfocused, minimized, or `motion_enabled` is `False` (persisted in `config.json`).
+- **Concurrency & Encoding Safety:** `_on_drop` and `_on_drag_enter` ignore drops while `is_converting` is `True`; `_async_fetch_sizes` uses `_selection_id` to prevent stale size updates; `_read_text_with_fallback` and `csv_to_markdown_table` try strict UTF-8 variants before `latin-1` fallback; batch progress updates are throttled (`75 ms`).
 
 ---
 

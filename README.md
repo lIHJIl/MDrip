@@ -1,4 +1,4 @@
-# MDrip 💧 `v1.0.1`
+# MDrip 💧 `v1.0.2`
 
 <p align="center">
   <img src="assets/social_preview.png" alt="MDrip Social Preview" width="100%" />
@@ -47,16 +47,17 @@ When you upload raw **DOCX**, **PDF**, **PPTX**, or **XLSX** files to models lik
 
 ## ✨ Features
 
-- 🧊 **Frosted Mint-Aqua Liquid Glass UI:** Aesthetic desktop interface featuring multi-tier drop shadows, soft light blobs, and retro pixel-art sprites.
+- 🎨 **Material UI & Windows Accent Theme:** Resizable CustomTkinter interface with Light, Dark, and System modes, dynamic Windows DWM accent colors, and synced titlebar styling.
+- ✨ **Material Particle Effects & Smooth Motion:** Ambient floating particles, accent-colored drop & celebration bursts, eased progress bar, and a top-bar `✨` motion toggle.
 - ⚡ **Instant Fast-Path Engine:**
   - **CSV & TSV:** Formats into clean GitHub Flavored Markdown (GFM) tables in **< 15 ms**.
   - **Source Code & Config:** (`.py`, `.js`, `.ts`, `.html`, `.css`, `.json`, `.yaml`, `.xml`, `.sql`, etc.) wrapped into syntax-highlighted code fences in **< 3 ms**.
   - **Plain Text / Notes:** Read and output instantaneously.
 - 🧠 **Pre-Warmed Engine Singleton:** Powered by [Microsoft MarkItDown](https://github.com/microsoft/markitdown). Heavy ONNX models initialize silently in the background, making startup instant (< 0.5s) and eliminating conversion reload delays.
-- 🎯 **Interactive Drop Zone:** Animated marching cyan dotted border with real-time drag-and-drop feedback.
-- 🗂️ **Frosted File Card:** Displays detected file-type badge, middle-truncated filename, size in KB/MB, and a quick **"✕"** clear button.
-- 📂 **One-Click Explorer Access:** Click the green success status to open Windows Explorer with the converted `.md` file selected automatically.
-- 🔋 **Zero Idle Footprint:** Adaptive frame-rate throttling drops animation to ~4 FPS when unfocused and pauses completely when minimized (0.0% background CPU).
+- 🗂️ **Expandable Batch Queue:** Drop multiple files or entire folders for recursive conversion with per-file status, progress bar, error report pill, and custom output folder mirroring.
+- 📋 **One-Click Copy & Token Savings:** Copy converted Markdown to the clipboard (`Copy MD`) and view estimated token savings (`⚡ -XX% tokens`) right in the status bar.
+- 📂 **One-Click Explorer Access:** Click the success status link to open Windows Explorer with the converted `.md` file or output folder selected automatically.
+- 🔋 **Zero Idle Footprint:** Adaptive FPS pauses animations completely when unfocused, minimized, or toggled off (0.0% background CPU).
 - 🔒 **100% Offline & Private:** Zero API keys, zero cloud uploads. Your confidential documents never leave your machine.
 - 📦 **Standalone Portable Executable:** Runs on Windows 10 and 11 without needing Python or external runtimes.
 
@@ -135,7 +136,7 @@ The compiled standalone binary will be output to `dist/MDrip.exe`.
 
 - [x] **Multi-File Batch Queue:** Drop an entire folder or multiple documents to convert in a batch.
 - [x] **One-Click "Copy to Clipboard":** Copy Markdown directly to clipboard without opening the file.
-- [ ] **Dark Mode Glass Theme:** Deep navy and neon cyan glassmorphic aesthetic.
+- [x] **Dark Mode & Material UI Theme:** Resizable CustomTkinter Material UI with Light/Dark/System modes and dynamic Windows accent colors.
 - [x] **Custom Output Directory:** Configure a custom destination folder instead of saving next to the source.
 - [x] **Token Savings Counter:** In-app badge showing estimated tokens saved for each converted file.
 - [ ] **CLI & Windows Context Menu:** Headless `MDrip.exe <file>` support and an optional Explorer right-click `"Convert to Markdown"` action.
@@ -170,7 +171,7 @@ If you encounter any bugs or have ideas, please [open an issue](../../issues)!
 
 ```
 MDrip/
-├── app.py                  # Main GUI (Tkinter + Canvas + Adaptive Loop + Fast-Path)
+├── app.py                  # Main GUI (CustomTkinter Material UI + Particles + Batch Queue + Fast-Path)
 ├── assets/
 │   ├── generate_assets.py  # Pillow code-driven vector/pixel asset generator
 │   ├── background.png      # Frosted glass background canvas with drop card
@@ -186,6 +187,7 @@ MDrip/
 ├── requirements.txt        # Project dependencies (markitdown[all], etc.)
 ├── test_files/             # Sample test files (.docx, .pdf, .xlsx, .pptx, .csv, .txt)
 ├── tests/                  # Automated unit & MarkItDown integration tests
+├── rebuild.bat             # One-click test + clean PyInstaller rebuild script
 ├── LICENSE                 # MIT License
 ├── context.md              # AI agent project context & architecture overview
 └── README.md               # Documentation & Token Research

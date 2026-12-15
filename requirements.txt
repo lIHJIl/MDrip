@@ -3,3 +3,4 @@ magika
 onnxruntime
 Pillow
 tkinterdnd2
+customtkinter
