@@ -1,5 +1,5 @@
 """
-generate_assets.py — High-precision asset generator for MDfy.
+generate_assets.py — High-precision asset generator for MDrip.
 
 Renders:
   - assets/background.png: Mint-aqua glass canvas with soft radial blobs, diagonal light streaks,
@@ -557,7 +557,7 @@ def build_app_icon():
 # ── Main Entry ───────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
-    print("Building high-precision MDfy assets...")
+    print("Building high-precision MDrip assets...")
     build_background()
     build_idle_icon()
     build_file_card_assets()

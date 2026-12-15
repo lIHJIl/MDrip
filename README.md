@@ -1,4 +1,4 @@
-# MDrip 💧
+# MDrip 💧 `v1.0.1`
 
 <p align="center">
   <img src="assets/social_preview.png" alt="MDrip Social Preview" width="100%" />
@@ -116,8 +116,11 @@ python assets/generate_assets.py
 # 5. Run MDrip in development mode
 python app.py
 
-# 6. Build the standalone executable
-pyinstaller --noconfirm MDrip.spec
+# 6. Run automated tests
+python -m unittest discover -s tests -v
+
+# 7. Build the standalone executable
+pyinstaller --clean --noconfirm MDrip.spec
 ```
 
 The compiled standalone binary will be output to `dist/MDrip.exe`.
@@ -130,11 +133,17 @@ The compiled standalone binary will be output to `dist/MDrip.exe`.
 
 ### Planned Roadmap & Good First Issues
 
-- [ ] **Multi-File Batch Queue:** Drop an entire folder or multiple documents to convert in a batch.
-- [ ] **One-Click "Copy to Clipboard":** Copy Markdown directly to clipboard without opening the file.
+- [x] **Multi-File Batch Queue:** Drop an entire folder or multiple documents to convert in a batch.
+- [x] **One-Click "Copy to Clipboard":** Copy Markdown directly to clipboard without opening the file.
 - [ ] **Dark Mode Glass Theme:** Deep navy and neon cyan glassmorphic aesthetic.
-- [ ] **Custom Output Directory:** Configure a custom destination folder instead of saving next to the source.
-- [ ] **Token Savings Counter:** In-app badge showing estimated tokens saved for each converted file.
+- [x] **Custom Output Directory:** Configure a custom destination folder instead of saving next to the source.
+- [x] **Token Savings Counter:** In-app badge showing estimated tokens saved for each converted file.
+- [ ] **CLI & Windows Context Menu:** Headless `MDrip.exe <file>` support and an optional Explorer right-click `"Convert to Markdown"` action.
+- [x] **Batch Error Report:** Clickable summary listing which files failed and why when a batch has partial errors.
+- [ ] **LLM Token-Optimization Post-Processing:** Optional cleanup to strip redundant blank lines, collapse repeated PDF headers/footers, or split large outputs into token-capped chunks.
+- [ ] **In-App Markdown Preview (`Ctrl+P`):** Lightweight toggleable preview pane to inspect tables and headings before copying.
+- [ ] **Clipboard Paste (`Ctrl+V`) & URL Support:** Paste copied HTML/rich text or drop `.url` links to convert web snippets directly to Markdown.
+- [ ] **Watch Folder Mode:** Optional background watch on an inbox folder to auto-convert newly added documents.
 
 ### How to Contribute
 
@@ -174,9 +183,11 @@ MDrip/
 │   ├── social_preview.png  # 1280x640 OpenGraph repository banner
 │   └── app_icon.ico        # Multi-size Windows application icon
 ├── MDrip.spec              # PyInstaller build configuration
-├── requirements.txt        # Pinned dependencies
+├── requirements.txt        # Project dependencies (markitdown[all], etc.)
 ├── test_files/             # Sample test files (.docx, .pdf, .xlsx, .pptx, .csv, .txt)
+├── tests/                  # Automated unit & MarkItDown integration tests
 ├── LICENSE                 # MIT License
+├── context.md              # AI agent project context & architecture overview
 └── README.md               # Documentation & Token Research
 ```
 
