@@ -10,7 +10,7 @@ env/
 ENV/
 
 # PyInstaller build artifacts
-# (dist/ contains the compiled 114MB .exe; release it via GitHub Releases to avoid git 100MB limit)
+# (dist/ contains the compiled .exe; release it via GitHub Releases to avoid git 100MB limit)
 build/
 dist/
 
@@ -19,7 +19,8 @@ scratch_*.py
 *.tmp
 *.log
 
-# Generated test output files
+# Test caches & generated test output files
+.pytest_cache/
 test_files/*.md
 
 # Operating System files
